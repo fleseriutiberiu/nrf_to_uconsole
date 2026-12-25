@@ -2,13 +2,16 @@
 #include <RF24.h>
 
 // Wiring:
-// RPI2040-ONE GND  pin            <-> GND  pin #1 NRF24L01
-// RPI2040-ONE 3V3  pin            <-> VCC  pin #2 NRF24L01
-// RPI2040-ONE pin #29 GP29        <-> CE   pin #3 NRF24L01 
-// RPI2040-ONE SPI0 CS  pin #1 GP1 <-> CNS  pin #4 NRF24L01
-// RPI2040-ONE SPI0 SCK pin #2 GP2 <-> SCK  pin #5 NRF24L01
-// RPI2040-ONE SPI0 TX  pin #3 GP3 <-> MOSI pin #6 NRF24L01
-// RPI2040-ONE SPI0 RX  pin #0 GP0 <-> MISO pin #7 NRF24L01
+
+//  nRF pin | Signal | Pico GPIO | Pico phys pin | Set in code
+//  --------+--------+-----------+---------------+----------------------
+//     1    | GND    |    --     | 38 (any GND)  |  --
+//     2    | VCC    |    --     | 36 (3V3 OUT)  |  -- (3.3 V ONLY!)
+//     3    | CE     |   GP6     |      9        |  RF24 radio(6, 1, ...)
+//     4    | CSN    |   GP1     |      2        |  RF24 radio(6, 1, ...)
+//     5    | SCK    |   GP2     |      4        |  SPI.setSCK(2)
+//     6    | MOSI   |   GP3     |      5        |  SPI.setTX(3)
+//     7    | MISO   |   GP0     |      1        |  SPI.setRX(0)
 
 
 uint8_t i;
