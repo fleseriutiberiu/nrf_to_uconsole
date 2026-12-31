@@ -15,8 +15,9 @@ uConsole --USB serial 115200--> Arduino --SPI--> nRF24L01
 
 ## Files
 
-- `Arduino/Arduino.ino`: bridge sketch. Uses the RF24 library by TMRh20 / nRF24
-  org, **v1.6.x**.
+- `Arduino_side/Arduino_side.ino`: bridge sketch (moved here from
+  `Arduino/Arduino.ino`). Uses the RF24 library by TMRh20 / nRF24 org,
+  **v1.6.x**.
 - `uconsole/nrf_bridge.py`: the `NRFBridge` Python class (pyserial) and an
   interactive console (`scan` bar chart, `rx` watch).
 - `README.md`: wiring, setup, protocol tables, usage notes, two-node test.
@@ -60,12 +61,14 @@ uConsole --USB serial 115200--> Arduino --SPI--> nRF24L01
   power (CH340 clones can have a weak 3.3 V pin; add a 10–100 µF capacitor at
   the module).
 
-## Status (as of 2026-12-23)
+## Status (as of 2026-12-31)
 
 - Done: the basic v1.6 sketch compiled and worked. Serial link OK, Arduino
   talks to the radio (`radio.begin()` succeeds).
 - Done: the extended sketch (ack payloads, SENDNA, CLOSE, ARC, POWER, RPD,
-  SCAN, CARRIER, STATUS, FLUSH, FIFO, RAD) was saved as `Arduino/Arduino.ino`.
+  SCAN, CARRIER, STATUS, FLUSH, FIFO, RAD) was saved, now at
+  `Arduino_side/Arduino_side.ino`.
+- Done: README gained "Usage notes" and "Testing by hand" (picocom) sections.
 - Done: `nrf_bridge.py` was tested against a simulated Arduino on a
   pseudo-terminal (replies, interleaved `RX` lines, scan parsing).
 - **Not yet confirmed:**
@@ -83,11 +86,31 @@ uConsole --USB serial 115200--> Arduino --SPI--> nRF24L01
 4. Possible later: a TUI (curses or Textual) for the uConsole screen, a channel
    scanner view, logging of received packets.
 
+## Answers already worked out (don't re-derive)
+
+- **`startConstCarrier(RF24_PA_MAX, 45)`** (bridge: `CARRIER 3 45`, stop with
+  `CARRIER 0`): a constant **unmodulated carrier** at 2400 + 45 = **2445 MHz**,
+  carrying no data. About 0 dBm (1 mW) on a bare nRF24L01+, up to about
+  +20 dBm on PA+LNA modules. It runs until `stopConstCarrier()`. It overlaps
+  Wi-Fi channels 5–9, so keep tests short.
+- **Its waveform:** ideally a pure, constant-amplitude sine. In practice it
+  has a crystal offset of about ±50–150 kHz (±20–60 ppm), phase-noise skirts
+  and weak harmonics (4890 MHz…). It's visible as one spike on a spectrum
+  analyser or HackRF. A plain RTL-SDR (up to about 1.7 GHz) can't see it, and
+  a scope would need more than 5 GHz of bandwidth. For comparison, normal
+  data uses GFSK (±160 kHz deviation at 250k/1M, ±320 kHz at 2M), which shows
+  as a hump about 1–2 MHz wide.
+- **Is channel 45 busy?** On the listening node: `CH 45`, `LISTEN 1`, `RPD`.
+  `RPD 1` means a signal above about −64 dBm (a single fixed threshold, no
+  finer RSSI). Take many samples, for example
+  `sum(nrf.rpd() for _ in range(100))`, or use `SCAN n` and read index 45.
+- **Exiting picocom:** Ctrl+A then Ctrl+X (Ctrl+Q quits without resetting
+  the port). Inside screen or tmux, press Ctrl+A twice.
+
 ## Working notes
 
-- Git: this folder is **not its own repo yet**. The enclosing git repo on the
-  original machine was the user's whole home directory. Run `git init` here
-  before committing.
+- Git: this folder is now its own git repo, with commits already made by the
+  user.
 - When changing the protocol, update the sketch, `nrf_bridge.py` and the
   README tables together.
 - RF24 docs: https://rf24.readthedocs.io/en/stable/classRF24.html
